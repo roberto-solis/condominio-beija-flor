@@ -176,11 +176,12 @@ class Cadastro {
 
 // ---------------------------------------------------------------- saldos
 // Igual a Database.calcular_saldos: cada despesa/receita é dividida entre quem era morador na
-// data dela, pelos percentuais em vigor naquela data. Lançamentos depois do fim do mês
-// corrente ficam de fora. Devolve {categoria: {morador: reais}}.
+// data dela, pelos percentuais em vigor naquela data. Lançamentos com data depois do dia de
+// referência (ex.: compra no cartão que vence mês que vem) ficam de fora até a data chegar.
+// Devolve {categoria: {morador: reais}}.
 function calcularSaldos(linhas, cadastro, referencia = hoje()) {
   const nomes = cadastro.todos;
-  const limite = chaveData({ a: referencia.a, m: referencia.m, d: diasNoMes(referencia.a, referencia.m) });
+  const limite = chaveData(referencia);
   const conta = {};
   for (const c of CATEGORIAS) {
     conta[c] = {};
@@ -257,6 +258,20 @@ function saldoFundoAteHoje(linhas, referencia = hoje()) {
     else if (["Despesa", "Débito", "despesa", "débito"].includes(tipo)) centavos -= item.valores;
   }
   return centavos / 100;
+}
+
+// Lançamento com data depois de hoje: ainda não entra no saldo.
+function ehFuturo(texto) {
+  const dt = paraData(texto);
+  return !!dt && chaveData(dt) > chaveData(hoje());
+}
+
+// Aviso curto dos lançamentos futuros de uma destinação ("" quando não há nenhum).
+function avisoFuturos(linhas, destinacao) {
+  const futuros = linhas.filter((l) => l.destinacao === destinacao && ehFuturo(l.data));
+  if (!futuros.length) return "";
+  const n = futuros.length;
+  return `⏳ ${n} lançamento${n > 1 ? "s" : ""} com data futura ainda não ${n > 1 ? "entram" : "entra"} no saldo.`;
 }
 
 // Quem paga quem para zerar os saldos (mesma ordem do app desktop).

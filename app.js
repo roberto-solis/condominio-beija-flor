@@ -401,11 +401,17 @@ class Lista {
       if (l._fixa) linha.classList.add("fixa");
       else linha.dataset.id = l.id;
       if (this.selecionados.has(l.id)) linha.classList.add("selecionada");
+      if (l._futuro) linha.classList.add("futuro");
       for (const c of this.cfg.colunas) {
         let classe = "c " + (c.classe || "");
         if (c.campo === this.cfg.campoTitulo) classe += " m-titulo";
         if (c.campo === this.cfg.campoValor) classe += " m-valor";
-        linha.append(el("span", classe, c.texto ? c.texto(l) : String(l[c.campo] ?? "")));
+        const cel = el("span", classe, c.texto ? c.texto(l) : String(l[c.campo] ?? ""));
+        if (l._futuro && c.campo === this.cfg.campoTitulo) {
+          cel.prepend(el("span", "tag-futuro", "⏳ futuro · fora do saldo"), " ");
+          cel.title = "Data futura: só entra no saldo quando a data chegar.";
+        }
+        linha.append(cel);
       }
       linha.append(el("span", "c-info", this.cfg.info(l)));
       this.corpo.append(linha);
@@ -686,9 +692,13 @@ function filtrarLanc() {
     const t = String(l.tipo).toLowerCase();
     if (t === "despesa") despesas += l.valores;
     else if (t === "receita") receitas += l.valores;
-    linhas.push({ ...l, _dt: chaveData(dt) });
+    linhas.push({ ...l, _dt: chaveData(dt), _futuro: chaveData(dt) > chaveData(hoje()) });
   }
   listas.lanc.definir(linhas);
+
+  const futuros = avisoFuturos(linhas, "Manutenção");
+  $("lanc-futuro").textContent = futuros;
+  $("lanc-futuro").hidden = !futuros;
 
   const total = (despesas - receitas) / 100;
   $("lanc-tot-desp").textContent = `Despesas: ${valorTexto(despesas)}`;
@@ -854,6 +864,9 @@ function desenharAcertos() {
   }
   $("acer-antes").hidden = !antes;
   $("acer-bloco-sugestoes").hidden = antes;     // as sugestões são de hoje
+  const futuros = antes ? "" : avisoFuturos(estado.todos, "Manutenção");
+  $("acer-futuro").textContent = futuros;
+  $("acer-futuro").hidden = !futuros;
 
   // Cards: moradores ativos + ex-moradores que ainda têm saldo a acertar
   const ativos = c.ativosHoje;
@@ -890,7 +903,8 @@ function desenharAcertos() {
     .map((l) => {
       const p = partesDoAjuste(l.descricao);
       const dt = paraData(l.data);
-      return { ...l, _texto: p.texto, _fluxo: p.fluxo || l.descricao || "", _dt: dt ? chaveData(dt) : 0 };
+      return { ...l, _texto: p.texto, _fluxo: p.fluxo || l.descricao || "", _dt: dt ? chaveData(dt) : 0,
+        _futuro: !!dt && chaveData(dt) > chaveData(hoje()) };
     })
     .sort((x, y) => y._dt - x._dt || y.id - x.id);   // mais recente primeiro (o histórico importado não veio em ordem)
   listas.acer.definir(linhas);
@@ -1005,7 +1019,7 @@ function filtrarFundo() {
     if (socio !== "Todos" && l.pagador !== socio) continue;
     if (tipo !== "Todos" && l.tipo !== tipo) continue;
     if (desc && !String(l.descricao || "").toLowerCase().includes(desc)) continue;
-    linhas.push({ ...l, _dt: chaveData(dt) });
+    linhas.push({ ...l, _dt: chaveData(dt), _futuro: chaveData(dt) > chaveData(hoje()) });
   }
   linhas.sort((x, y) => x._dt - y._dt);       // por data, como no desktop
 
@@ -1017,6 +1031,9 @@ function filtrarFundo() {
   }
   listas.fundo.definir(linhas);
   $("fundo-saldo").textContent = brl(saldoFundoAteHoje(estado.todos));
+  const futuros = avisoFuturos(estado.todos, "Fundo de Reserva");
+  $("fundo-futuro").textContent = futuros;
+  $("fundo-futuro").hidden = !futuros;
   textoFiltros("fundo");
 }
 

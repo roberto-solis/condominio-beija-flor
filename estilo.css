@@ -270,6 +270,17 @@ main { flex: 1; padding: 10px 12px 12px; min-height: 0; }
 .linha.neg > .c.cor { color: var(--perigo); }
 .linha.pos > .c.cor { color: var(--sucesso); }
 .linha > .c-info { display: none; }
+/* Lançamento com data futura: ainda não entra no saldo */
+.linha.futuro, .linha.futuro:nth-child(even) { background: #F3EEFF; }
+.linha.futuro:hover { background: #E9DFFF; }
+.linha.futuro.selecionada { background: var(--primaria-suave); }
+.linha.futuro > .c, .linha.futuro.neg > .c.cor, .linha.futuro.pos > .c.cor { color: #6D28D9; }
+.linha.futuro > .c.m-valor, .linha.futuro > .c.dir { font-style: italic; }
+.tag-futuro { display: inline-block; padding: 1px 7px; border-radius: 999px; background: #6D28D9; color: #fff;
+  font-size: 11px; font-weight: 600; font-style: normal; vertical-align: 1px; }
+.nota-futuro { margin: 4px 0 8px; padding: 6px 10px; border-radius: 8px; background: #F3EEFF; color: #5B21B6;
+  border: 1px solid #DDD0FB; font-size: 13px; }
+.nota-futuro[hidden] { display: none; }
 .vazio { padding: 40px 16px; text-align: center; color: var(--muted); }
 .fab { display: none; }
 
